@@ -1,6 +1,7 @@
 // components/ComplaintForm.js
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { supabase } from '../supabaseClient';
+import ReCAPTCHA from "react-google-recaptcha";
 import './ComplaintForm.css';
 
 function ComplaintForm({ setCurrentPage, user }) {
@@ -12,9 +13,11 @@ function ComplaintForm({ setCurrentPage, user }) {
     category: '',
     description: ''
   });
-  
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const captchaRef = useRef(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -24,8 +27,17 @@ function ComplaintForm({ setCurrentPage, user }) {
     }));
   };
 
+  const handleCaptchaChange = (token) => {
+    setCaptchaToken(token);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!captchaToken) {
+      setMessage({ text: 'Please complete the captcha verification.', type: 'error' });
+      return;
+    }
+
     setLoading(true);
     setMessage({ text: '', type: '' });
 
@@ -48,11 +60,11 @@ function ComplaintForm({ setCurrentPage, user }) {
 
       if (error) throw error;
 
-      setMessage({ 
-        text: 'Complaint submitted successfully!', 
-        type: 'success' 
+      setMessage({
+        text: 'Complaint submitted successfully!',
+        type: 'success'
       });
-      
+
       // Reset form
       setFormData({
         name: '',
@@ -62,6 +74,10 @@ function ComplaintForm({ setCurrentPage, user }) {
         category: '',
         description: ''
       });
+      setCaptchaToken(null);
+      if (captchaRef.current) {
+        captchaRef.current.reset();
+      }
 
       // Redirect to my complaints after 2 seconds
       setTimeout(() => {
@@ -70,9 +86,9 @@ function ComplaintForm({ setCurrentPage, user }) {
 
     } catch (error) {
       console.error('Submission error:', error);
-      setMessage({ 
-        text: 'Error submitting complaint: ' + error.message, 
-        type: 'error' 
+      setMessage({
+        text: 'Error submitting complaint: ' + error.message,
+        type: 'error'
       });
     } finally {
       setLoading(false);
@@ -83,7 +99,7 @@ function ComplaintForm({ setCurrentPage, user }) {
     <div className="form-page-container">
       <div className="form-container">
         <h2 className="form-title">Submit a Complaint</h2>
-        
+
         {message.text && (
           <div className={`message ${message.type}`}>
             {message.text}
@@ -172,16 +188,24 @@ function ComplaintForm({ setCurrentPage, user }) {
             />
           </div>
 
+          <div className="form-group">
+            <ReCAPTCHA
+              ref={captchaRef}
+              sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI" // TEST KEY - Replace with your own
+              onChange={handleCaptchaChange}
+            />
+          </div>
+
           <div className="form-actions">
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => setCurrentPage('dashboard')}
               className="cancel-btn"
             >
               Cancel
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               disabled={loading}
               className="submit-btn"
             >
